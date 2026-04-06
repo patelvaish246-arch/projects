@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karnavati Event Arena — Register</title>
+<link rel="stylesheet" href="/static/assets/style.css">
+</head>
+<body data-theme="light">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <a class="logo" href="/">🏛️ Karnavati Event Arena</a>
+  <div class="theme-btns">
+    <button class="tbtn" data-theme-val="light"  onclick="setTheme('light',this)">☀️ Light</button>
+    <button class="tbtn" data-theme-val="dark"   onclick="setTheme('dark',this)">🌙 Dark</button>
+    <button class="tbtn" data-theme-val="tech"   onclick="setTheme('tech',this)">⚡ Tech</button>
+    <button class="tbtn" data-theme-val="culture"onclick="setTheme('culture',this)">🎨 Culture</button>
+    <button class="tbtn" data-theme-val="game"   onclick="setTheme('game',this)">🎮 Game</button>
+  </div>
+  <div class="nav-btns">
+    <a class="nbtn" href="/">🎪 Events</a>
+    <a class="nbtn" href="/dashboard">📊 Dashboard</a>
+    <!-- <a class="nbtn active" href="/register">✍️ Register</a> -->
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="page-wrap">
+  <div class="register-wrap">
+    <div class="register-card">
+      <h2>✍️ Event Registration</h2>
+      <p class="sub">Fill in your details and pick an event to register.</p>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Full Name *</label>
+          <input type="text" id="f-name" placeholder="Enter your full name">
+        </div>
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" id="f-email" placeholder="yourname@email.com">
+        </div>
+        <div class="form-group">
+          <label>Mobile Number *</label>
+          <input type="tel" id="f-phone" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label>Department *</label>
+          <select id="f-dept">
+            <option value="">— Select Department —</option>
+            <option>Computer Science</option>
+            <option>Information Technology</option>
+            <option>Electronics &amp; Communication</option>
+            <option>Mechanical Engineering</option>
+            <option>Civil Engineering</option>
+            <option>Design &amp; Creative Arts</option>
+            <option>Business Management</option>
+            <option>Law</option>
+            <option>Media &amp; Communications</option>
+            <option>Mathematics</option>
+            <option>Physics</option>
+            <option>Chemistry</option>
+            <option>Economics</option>
+            <option>Psychology</option>
+            <option>Architecture</option>
+            <option>Biotechnology</option>
+            <option>Data Science</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Year of Study *</label>
+          <select id="f-year">
+            <option value="">— Select Year —</option>
+            <option>1st Year</option>
+            <option>2nd Year</option>
+            <option>3rd Year</option>
+            <option>4th Year</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Select Event *</label>
+          <select id="f-event" onchange="updateFee()">
+            <option value="">— Choose an Event —</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>T-Shirt Size (optional)</label>
+          <select id="f-tshirt">
+            <option value="">No preference</option>
+            <option>XS</option><option>S</option><option>M</option>
+            <option>L</option><option>XL</option><option>XXL</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- FEE SUMMARY -->
+      <div class="fee-summary" id="fee-summary" style="display:none">
+        <div class="fee-row">
+          <span class="fee-label">💳 Registration Fee:</span>
+          <span class="fee-val-accent" id="show-fee">₹0</span>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">🏆 Prize Pool:</span>
+          <span class="fee-val-gold" id="show-prize">—</span>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">📅 Date:</span>
+          <span style="font-size:14px;color:var(--text)" id="show-date">—</span>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">📍 Venue:</span>
+          <span style="font-size:14px;color:var(--text)" id="show-venue">—</span>
+        </div>
+      </div>
+
+      <div class="modal-btns" style="margin-top:22px">
+        <button class="cancel-btn" onclick="resetForm()">↩ Reset</button>
+        <button class="submit-btn" onclick="submitReg()">✓ Register Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS POPUP -->
+<div class="success-overlay" id="success-overlay">
+  <div class="success-box">
+    <div class="success-icon">🎉</div>
+    <h2>Registration Successful!</h2>
+    <p id="success-msg">You have been registered successfully.</p>
+    <button class="success-close" onclick="window.location.href='/dashboard'">📊 View Dashboard</button>
+  </div>
+</div>
+
+<script src="/static/assets/shared.js"></script>
+<script>
+  const API_BASE = "http://localhost:8080";
+/* ===== POPULATE EVENT DROPDOWN ===== */
+function populateEvents() {
+  const sel = document.getElementById('f-event');
+  const catLabels = { tech:'⚡ Tech', culture:'🎭 Culture', game:'🎮 Gaming', stall:'🏪 Stall', workshop:'🔧 Workshop' };
+  const groups = {};
+  events.forEach(e => {
+    const g = catLabels[e.cat] || e.cat;
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(e);
+  });
+  Object.entries(groups).forEach(([label, evts]) => {
+    const og = document.createElement('optgroup');
+    og.label = label;
+    evts.forEach(e => {
+      const o = document.createElement('option');
+      o.value = e.id;
+      o.textContent = `${e.title} — ₹${e.fee}`;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+}
+
+/* ===== UPDATE FEE DISPLAY ===== */
+function updateFee() {
+  const id  = parseInt(document.getElementById('f-event').value);
+  const box = document.getElementById('fee-summary');
+  if (!id) { box.style.display = 'none'; return; }
+  const e = events.find(x => x.id === id);
+  document.getElementById('show-fee').textContent   = '₹' + e.fee;
+  document.getElementById('show-prize').textContent = e.prize > 0 ? '₹' + e.prize.toLocaleString() : 'Participation only';
+  document.getElementById('show-date').textContent  = e.date;
+  document.getElementById('show-venue').textContent = e.venue;
+  box.style.display = 'block';
+}
+
+/* ===== POST /api/register ===== */
+ async function submitReg() {
+  const name  = document.getElementById('f-name').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const dept  = document.getElementById('f-dept').value;
+  const year  = document.getElementById('f-year').value;
+  const eid   = parseInt(document.getElementById('f-event').value);
+
+  if (!name || !email || !phone || !dept || !year || !eid) {
+    showToast('⚠️ Please fill all required fields', 'error');
+    return;
+  }
+
+  const e = events.find(x => x.id === eid);
+
+  try {
+    const res = await fetch('/api/register', {   // ✅ FIXED
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        email,
+        phone,
+        dept,
+        year,
+        event: e.title,
+        fee: e.fee
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+
+    document.getElementById('success-msg').textContent =
+      `You are registered for "${e.title}"!`;
+
+    document.getElementById('success-overlay').classList.add('open');
+
+  } catch (err) {
+    console.error(err);
+    showToast('❌ ' + err.message, 'error');
+  }
+}
+
+function resetForm() {
+  ['f-name','f-email','f-phone'].forEach(id => document.getElementById(id).value = '');
+  ['f-dept','f-year','f-event','f-tshirt'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fee-summary').style.display = 'none';
+}
+
+/* ===== INIT ===== */
+loadTheme();
+populateEvents();
+</script>
+</body>
+</html>

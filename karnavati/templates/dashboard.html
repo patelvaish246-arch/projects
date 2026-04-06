@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karnavati Event Arena — Dashboard</title>
+<link rel="stylesheet" href="/static/assets/style.css">
+</head>
+<body data-theme="light">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <a class="logo" href="/">🏛️ Karnavati Event Arena</a>
+  <div class="theme-btns">
+    <button class="tbtn" data-theme-val="light"  onclick="setTheme('light',this)">☀️ Light</button>
+    <button class="tbtn" data-theme-val="dark"   onclick="setTheme('dark',this)">🌙 Dark</button>
+    <button class="tbtn" data-theme-val="tech"   onclick="setTheme('tech',this)">⚡ Tech</button>
+    <button class="tbtn" data-theme-val="culture"onclick="setTheme('culture',this)">🎨 Culture</button>
+    <button class="tbtn" data-theme-val="game"   onclick="setTheme('game',this)">🎮 Game</button>
+  </div>
+  <div class="nav-btns">
+    <a class="nbtn" href="/">🎪 Events</a>
+    <a class="nbtn active" href="/dashboard">📊 Dashboard</a>
+    <!-- <a class="nbtn" href="/register">✍️ Register</a> -->
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="page-wrap">
+  <div class="section-title">📊 Admin Dashboard — Karnavati Event Arena</div>
+
+  <!-- STATS -->
+  <div class="dash-stats" id="dash-stats">
+    <div class="stat-card"><div class="stat-num" id="s-total">—</div><div class="stat-lbl">Total Registrations</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-revenue">—</div><div class="stat-lbl">Total Revenue</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-tech">—</div><div class="stat-lbl">⚡ Tech</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-culture">—</div><div class="stat-lbl">🎭 Culture</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-game">—</div><div class="stat-lbl">🎮 Gaming</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-stall">—</div><div class="stat-lbl">🏪 Stalls</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-workshop">—</div><div class="stat-lbl">🔧 Workshops</div></div>
+  </div>
+
+  <!-- FILTER + REFRESH -->
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+    <div class="filter-bar" id="dash-filter" style="margin-bottom:0;flex:1"></div>
+    <button class="refresh-btn" onclick="loadData()" style="margin:0">🔄 Refresh</button>
+  </div>
+
+  <!-- TABLE -->
+  <div class="dash-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>Mobile</th>
+          <th>Department</th>
+          <th>Year</th>
+          <th>Event</th>
+          <th>Fee Paid</th>
+          <th>Registered At</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="reg-table"></tbody>
+    </table>
+    <div id="empty-dash" class="empty-state" style="display:none">
+      <div class="empty-icon">📋</div>
+      <p>No registrations yet!</p>
+      <span>Register for an event and data will appear here.</span>
+    </div>
+  </div>
+</div>
+
+<script src="/static/assets/shared.js"></script>
+<script>
+let registrations = [];
+let dashFilter = 'all';
+
+
+/* ===== GET /api/registrations ===== */
+async function loadData() {
+  try {
+    const res = await fetch('/api/registrations'); // ✅ FIXED
+
+    if (!res.ok) throw new Error('Failed to fetch');
+
+    const data = await res.json();
+
+    registrations = data.map(r => ({
+      id:    r.id,
+      name:  r.name,
+      email: r.email,
+      phone: r.phone,
+      dept:  r.department,
+      year:  r.year,
+      event: r.event,
+      fee:   parseInt(r.fee) || 0,
+      cat:   getCat(r.event),
+      time:  r.time
+    }));
+
+    renderStats();
+    renderFilters();
+    renderTable();
+
+  } catch (err) {
+    console.error(err); // ✅ helpful debug
+    showToast('❌ Could not fetch data from server', 'error');
+  }
+}
+function getCat(eventName) {
+  const e = events.find(ev => ev.title === eventName);
+  return e ? e.cat : 'other';
+}
+
+/* ===== STATS ===== */
+function renderStats() {
+  const total   = registrations.length;
+  const revenue = registrations.reduce((s, r) => s + r.fee, 0);
+  const counts  = {tech:0, culture:0, game:0, stall:0, workshop:0};
+  registrations.forEach(r => { if (counts[r.cat] !== undefined) counts[r.cat]++; });
+
+  document.getElementById('s-total').textContent   = total;
+  document.getElementById('s-revenue').textContent = '₹' + revenue.toLocaleString();
+  document.getElementById('s-tech').textContent    = counts.tech;
+  document.getElementById('s-culture').textContent = counts.culture;
+  document.getElementById('s-game').textContent    = counts.game;
+  document.getElementById('s-stall').textContent   = counts.stall;
+  document.getElementById('s-workshop').textContent= counts.workshop;
+}
+
+/* ===== FILTERS ===== */
+function renderFilters() {
+  const names = [...new Set(registrations.map(r => r.event))];
+  document.getElementById('dash-filter').innerHTML =
+    `<button class="filter-btn ${dashFilter==='all'?'active':''}" onclick="filterDash('all',this)">All</button>` +
+    names.map(n =>
+      `<button class="filter-btn ${dashFilter===n?'active':''}" onclick="filterDash('${n.replace(/'/g,"\\'")}',this)">${n}</button>`
+    ).join('');
+}
+
+function filterDash(f, btn) {
+  dashFilter = f;
+  document.querySelectorAll('#dash-filter .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+/* ===== TABLE ===== */
+function renderTable() {
+  const filtered = dashFilter === 'all' ? registrations : registrations.filter(r => r.event === dashFilter);
+  const tbody  = document.getElementById('reg-table');
+  const empty  = document.getElementById('empty-dash');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  tbody.innerHTML = filtered.map((r, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${r.name}</strong></td>
+      <td>${r.email}</td>
+      <td>${r.phone}</td>
+      <td>${r.dept}</td>
+      <td>${r.year}</td>
+      <td><span class="event-pill">${r.event}</span></td>
+      <td>₹${r.fee}</td>
+      <td style="font-size:11px;color:var(--text3)">${r.time}</td>
+      <td><button class="del-btn" onclick="deleteReg('${r.id}')">🗑 Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+/* ===== DELETE /api/delete/:id ===== */
+async function deleteReg(id) {
+  if (!confirm('Delete this registration?')) return;
+  try {
+    const res = await fetch(`/api/delete/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('Delete failed');
+    showToast('🗑 Registration deleted');
+    await loadData();
+  } catch (err) {
+    showToast('❌ ' + err.message, 'error');
+  }
+}
+
+/* ===== INIT ===== */
+loadTheme();
+loadData();
+</script>
+</body>
+</html>

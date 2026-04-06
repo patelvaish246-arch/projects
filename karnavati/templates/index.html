@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karnavati Event Arena — Events</title>
+<link rel="stylesheet" href="/static/assets/style.css">
+</head>
+<body data-theme="light">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <a class="logo" href="/">🏛️ Karnavati Event Arena</a>
+  <div class="theme-btns">
+    <button class="tbtn" data-theme-val="light"  onclick="setTheme('light',this)">☀️ Light</button>
+    <button class="tbtn" data-theme-val="dark"   onclick="setTheme('dark',this)">🌙 Dark</button>
+    <button class="tbtn" data-theme-val="tech"   onclick="setTheme('tech',this)">⚡ Tech</button>
+    <button class="tbtn" data-theme-val="culture"onclick="setTheme('culture',this)">🎨 Culture</button>
+    <button class="tbtn" data-theme-val="game"   onclick="setTheme('game',this)">🎮 Game</button>
+  </div>
+  <div class="nav-btns">
+    <a class="nbtn active" href="/">🎪 Events</a>
+    <a class="nbtn" href="/dashboard">📊 Dashboard</a>
+    <!-- <a class="nbtn" href="/register">✍️ Register</a> -->
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="page-wrap">
+  <div class="hero">
+    <h1>🎉 Karnavati Event Arena</h1>
+    <p>Register for Tech Fests • Cultural Events • Game Nights • Workshops • Stalls</p>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterEvents('all',this)">🌟 All Events</button>
+    <button class="filter-btn" onclick="filterEvents('tech',this)">⚡ Tech</button>
+    <button class="filter-btn" onclick="filterEvents('culture',this)">🎭 Culture</button>
+    <button class="filter-btn" onclick="filterEvents('game',this)">🎮 Games</button>
+    <button class="filter-btn" onclick="filterEvents('stall',this)">🏪 Stalls</button>
+    <button class="filter-btn" onclick="filterEvents('workshop',this)">🔧 Workshops</button>
+  </div>
+
+  <div class="events-grid" id="events-grid"></div>
+</div>
+
+<!-- REGISTRATION MODAL -->
+<div class="modal-overlay" id="reg-modal">
+  <div class="modal">
+    <h2 id="modal-event-title">Register for Event</h2>
+    <div class="modal-sub" id="modal-event-sub">Fill in your details below</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Full Name *</label>
+        <input type="text" id="f-name" placeholder="Enter your full name">
+      </div>
+      <div class="form-group">
+        <label>Email Address *</label>
+        <input type="email" id="f-email" placeholder="yourname@email.com">
+      </div>
+      <div class="form-group">
+        <label>Mobile Number *</label>
+        <input type="tel" id="f-phone" placeholder="+91 98765 43210">
+      </div>
+      <div class="form-group">
+        <label>Department *</label>
+        <select id="f-dept">
+          <option value="">— Select Department —</option>
+          <option>Computer Science</option>
+          <option>Information Technology</option>
+          <option>Electronics &amp; Communication</option>
+          <option>Mechanical Engineering</option>
+          <option>Civil Engineering</option>
+          <option>Design &amp; Creative Arts</option>
+          <option>Business Management</option>
+          <option>Law</option>
+          <option>Media &amp; Communications</option>
+          <option>Mathematics</option>
+          <option>Physics</option>
+          <option>Chemistry</option>
+          <option>Economics</option>
+          <option>Psychology</option>
+          <option>Architecture</option>
+          <option>Biotechnology</option>
+          <option>Data Science</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Year of Study *</label>
+        <select id="f-year">
+          <option value="">— Select Year —</option>
+          <option>1st Year</option>
+          <option>2nd Year</option>
+          <option>3rd Year</option>
+          <option>4th Year</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>T-Shirt Size (optional)</label>
+        <select id="f-tshirt">
+          <option value="">No preference</option>
+          <option>XS</option><option>S</option><option>M</option>
+          <option>L</option><option>XL</option><option>XXL</option>
+        </select>
+      </div>
+    </div>
+    <div class="fee-summary">
+      <div class="fee-row">
+        <span class="fee-label">💳 Registration Fee:</span>
+        <span class="fee-val-accent" id="modal-fee">₹0</span>
+      </div>
+      <div class="fee-row">
+        <span class="fee-label">🏆 Prize Pool:</span>
+        <span class="fee-val-gold" id="modal-prize">—</span>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="cancel-btn" onclick="closeModal()">✕ Cancel</button>
+      <button class="submit-btn" onclick="submitReg()">✓ Register Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS POPUP -->
+<div class="success-overlay" id="success-overlay">
+  <div class="success-box">
+    <div class="success-icon">🎉</div>
+    <h2>Registration Successful!</h2>
+    <p id="success-msg">You have been registered successfully.</p>
+    <button class="success-close" onclick="closeSuccess()">📊 View Dashboard</button>
+  </div>
+</div>
+
+<script src="/static/assets/shared.js"></script>
+<script>
+let currentEventId = null;
+ 
+
+/* ===== RENDER EVENTS ===== */
+function renderEvents() {
+  const catLabels = { tech:'Tech', culture:'Culture', game:'Gaming', stall:'Stall', workshop:'Workshop' };
+  document.getElementById('events-grid').innerHTML = events.map(e => `
+    <div class="event-card" data-cat="${e.cat}">
+      <div class="event-img" style="background:${e.bg}">${e.emoji}</div>
+      <div class="event-body">
+        <span class="event-cat cat-${e.cat}">${catLabels[e.cat]}</span>
+        <div class="event-title">${e.title}</div>
+        <div class="event-desc">${e.desc}</div>
+        <div class="event-meta">
+          <span class="meta-item">📅 ${e.date}</span>
+          <span class="meta-item">📍 ${e.venue}</span>
+          <span class="meta-item">👥 ${e.slots} slots</span>
+        </div>
+        ${e.prize > 0 ? `<span class="prize-badge">🏆 Prize: ₹${e.prize.toLocaleString()}</span>` : ''}
+        <span class="fee-badge">💳 Fee: ₹${e.fee}</span><br>
+        <button class="reg-btn" onclick="openModal(${e.id})">Register Now →</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ===== FILTER ===== */
+function filterEvents(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.event-card').forEach(c => {
+    c.style.display = (cat === 'all' || c.dataset.cat === cat) ? 'block' : 'none';
+  });
+}
+
+/* ===== MODAL ===== */
+function openModal(id) {
+  const e = events.find(x => x.id === id);
+  currentEventId = id;
+  document.getElementById('modal-event-title').textContent = 'Register: ' + e.title;
+  document.getElementById('modal-event-sub').textContent = e.date + ' • ' + e.venue;
+  document.getElementById('modal-fee').textContent = '₹' + e.fee;
+  document.getElementById('modal-prize').textContent = e.prize > 0 ? '₹' + e.prize.toLocaleString() : 'Participation only';
+  ['f-name','f-email','f-phone'].forEach(fid => document.getElementById(fid).value = '');
+  document.getElementById('f-dept').value = '';
+  document.getElementById('f-year').value = '';
+  document.getElementById('f-tshirt').value = '';
+  document.getElementById('reg-modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('reg-modal').classList.remove('open');
+}
+
+/* ===== SUBMIT → POST /api/register ===== */
+async function submitReg() {
+  const name  = document.getElementById('f-name').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const dept  = document.getElementById('f-dept').value;
+  const year  = document.getElementById('f-year').value;
+  const eid   = currentEventId;   // ✅ FIXED
+
+  if (!name || !email || !phone || !dept || !year || !eid) {
+    showToast('⚠️ Please fill all required fields', 'error');
+    return;
+  }
+
+  const e = events.find(x => x.id === eid);
+
+  try {
+    const res = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        email,
+        phone,
+        dept,
+        year,
+        event: e.title,
+        fee: e.fee
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+
+    document.getElementById('success-msg').textContent =
+      `You are registered for "${e.title}"!`;
+
+    document.getElementById('success-overlay').classList.add('open');
+
+  } catch (err) {
+    console.error(err);
+    showToast('❌ ' + err.message, 'error');
+  }
+}
+function closeSuccess() {
+  document.getElementById('success-overlay').classList.remove('open');
+  window.location.href = '/dashboard';
+}
+
+/* ===== INIT ===== */
+loadTheme();
+renderEvents();
+</script>
+</body>
+</html>
